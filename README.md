@@ -1,6 +1,6 @@
-# notebooklm-connect-hermes-server
+# notebooklm-headless-login
 
-> Step-by-step guide for authenticating `notebooklm-py` on a headless Linux VPS using Xvfb + noVNC + a custom Playwright script — no interactive terminal required.
+> Fix `notebooklm login` on a headless Linux VPS — solve the Xvfb crash and EOFError using a virtual display, noVNC, and a Playwright script that auto-detects login and saves the session.
 
 ---
 

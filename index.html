@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>notebooklm-connect-hermes-server</title>
+  <title>NotebookLM Headless Login — Authenticate notebooklm-py on a VPS with Xvfb + noVNC</title>
+  <meta name="description" content="Step-by-step guide to fix notebooklm login on a headless Linux VPS. Solve the Xvfb crash and EOFError using a virtual display, noVNC, and a Playwright auto-save script." />
+  <meta name="keywords" content="notebooklm headless login, notebooklm-py VPS, notebooklm EOFError, notebooklm xvfb, notebooklm playwright authentication, notebooklm login headless server, notebooklm CLI authenticate" />
+  <link rel="canonical" href="https://notebooklm-headless-login.vercel.app/" />
+  <!-- Open Graph -->
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="NotebookLM Headless Login — Authenticate notebooklm-py on a VPS" />
+  <meta property="og:description" content="Fix notebooklm login on a headless Linux VPS. Solve Xvfb crashes and EOFError with a virtual display, noVNC, and a Playwright auto-save script." />
+  <meta property="og:url" content="https://notebooklm-headless-login.vercel.app/" />
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="NotebookLM Headless Login — Authenticate notebooklm-py on a VPS" />
+  <meta name="twitter:description" content="Fix notebooklm login on a headless Linux VPS. Solve Xvfb crashes and EOFError with noVNC + Playwright." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
@@ -262,8 +274,8 @@
 <!-- Nav -->
 <nav>
   <div class="inner">
-    <span class="logo">notebooklm-connect-hermes-server</span>
-    <a class="gh-link" href="https://github.com/ilay102/notebooklm-connect-hermes-server" target="_blank">
+    <span class="logo">notebooklm-headless-login</span>
+    <a class="gh-link" href="https://github.com/ilay102/notebooklm-headless-login" target="_blank">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.34-3.369-1.34-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.004.07 1.532 1.032 1.532 1.032.892 1.53 2.341 1.088 2.912.832.091-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.337 4.687-4.565 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.417 22 12c0-5.523-4.477-10-10-10z"/></svg>
       View on GitHub
     </a>
@@ -277,8 +289,8 @@
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
       Headless Server Guide
     </div>
-    <h1>Authenticate notebooklm-py<br />on a Headless Linux VPS</h1>
-    <p>Connect your AI agent to NotebookLM on a server with no display — using Xvfb, noVNC, and a Playwright script that saves the session automatically.</p>
+    <h1>NotebookLM Headless Login:<br />Authenticate notebooklm-py on a Linux VPS</h1>
+    <p>Fix <code style="font-size:15px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:2px 6px;font-family:'JetBrains Mono',monospace">notebooklm login</code> on a headless server — no display, no interactive terminal. Uses Xvfb, noVNC, and a Playwright script that detects login and saves the session automatically.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#steps">Read the Guide</a>
       <a class="btn btn-outline" href="https://github.com/ilay102/notebooklm-connect-hermes-server" target="_blank">
@@ -525,7 +537,7 @@ Local Browser
 
 <footer>
   <div class="inner">
-    <span>MIT License · <a href="https://github.com/ilay102/notebooklm-connect-hermes-server">github.com/ilay102/notebooklm-connect-hermes-server</a></span>
+    <span>MIT License · <a href="https://github.com/ilay102/notebooklm-headless-login">github.com/ilay102/notebooklm-headless-login</a></span>
     <span>Built for headless AI agent setups</span>
   </div>
 </footer>
