@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>notebooklm-connect-hermes-server</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --text:       #111827;
+      --muted:      #6b7280;
+      --border:     #e5e7eb;
+      --bg:         #ffffff;
+      --bg-soft:    #f9fafb;
+      --accent:     #2563eb;
+      --accent-bg:  #eff6ff;
+      --radius:     10px;
+      --mono:       'JetBrains Mono', monospace;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Layout ── */
+    .container { max-width: 780px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── Nav ── */
+    nav {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
+      position: sticky; top: 0;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    nav .inner {
+      max-width: 780px; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    nav .logo {
+      font-family: var(--mono);
+      font-size: 13px; font-weight: 500;
+      color: var(--text);
+    }
+    nav .gh-link {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--muted);
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    nav .gh-link:hover { color: var(--text); text-decoration: none; background: var(--bg-soft); }
+    nav .gh-link svg { flex-shrink: 0; }
+
+    /* ── Hero ── */
+    .hero { padding: 80px 0 56px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-bg);
+      border: 1px solid #bfdbfe;
+      border-radius: 100px;
+      padding: 4px 10px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+    .hero p {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 580px;
+      margin-bottom: 32px;
+    }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: opacity .15s, box-shadow .15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { opacity: .9; text-decoration: none; }
+    .btn-outline { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--bg-soft); text-decoration: none; }
+
+    /* ── Problem banner ── */
+    .problem {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 56px;
+    }
+    .problem h3 { font-size: 14px; font-weight: 600; color: #92400e; margin-bottom: 10px; }
+    .problem ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .problem li {
+      font-size: 14px; color: #78350f;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .problem li::before { content: "⚠"; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── Section heading ── */
+    .section-label {
+      font-size: 12px; font-weight: 600;
+      color: var(--accent);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h2 {
+      font-size: 22px; font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 24px;
+    }
+    section { margin-bottom: 64px; }
+
+    /* ── Steps ── */
+    .steps { display: flex; flex-direction: column; gap: 24px; }
+    .step {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .step-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 20px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+    }
+    .step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-header h3 { font-size: 15px; font-weight: 600; }
+    .step-body { padding: 20px; }
+    .step-body p { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+    .step-body p:last-child { margin-bottom: 0; }
+
+    /* ── Code blocks ── */
+    pre {
+      background: #f8fafc !important;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 13px;
+      font-family: var(--mono);
+      margin-bottom: 14px;
+    }
+    pre:last-child { margin-bottom: 0; }
+    code.hljs { background: transparent !important; padding: 0 !important; }
+    p code, li code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    /* ── Note / tip ── */
+    .note {
+      display: flex; gap: 10px;
+      background: var(--accent-bg);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #1e3a8a;
+      margin-top: 14px;
+    }
+    .note-icon { flex-shrink: 0; margin-top: 1px; }
+
+    /* ── Table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase; letter-spacing: .04em;
+    }
+    td {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: var(--bg-soft); }
+
+    /* ── Architecture ── */
+    .arch {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .arch pre {
+      background: transparent !important;
+      border: none;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--text);
+      margin: 0;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+      margin-top: 24px;
+    }
+    footer .inner {
+      max-width: 780px; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      font-size: 13px; color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .hero { padding: 48px 0 40px; }
+      h2 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="inner">
+    <span class="logo">notebooklm-connect-hermes-server</span>
+    <a class="gh-link" href="https://github.com/ilay102/notebooklm-connect-hermes-server" target="_blank">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.34-3.369-1.34-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.004.07 1.532 1.032 1.532 1.032.892 1.53 2.341 1.088 2.912.832.091-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.337 4.687-4.565 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.417 22 12c0-5.523-4.477-10-10-10z"/></svg>
+      View on GitHub
+    </a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="container">
+  <div class="hero">
+    <div class="badge">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+      Headless Server Guide
+    </div>
+    <h1>Authenticate notebooklm-py<br />on a Headless Linux VPS</h1>
+    <p>Connect your AI agent to NotebookLM on a server with no display — using Xvfb, noVNC, and a Playwright script that saves the session automatically.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#steps">Read the Guide</a>
+      <a class="btn btn-outline" href="https://github.com/ilay102/notebooklm-connect-hermes-server" target="_blank">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.34-3.369-1.34-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.004.07 1.532 1.032 1.532 1.032.892 1.53 2.341 1.088 2.912.832.091-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.337 4.687-4.565 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.417 22 12c0-5.523-4.477-10-10-10z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+
+  <!-- Problem -->
+  <div class="problem">
+    <h3>Why notebooklm login fails on a headless server</h3>
+    <ul>
+      <li>Playwright/Chromium crashes — no display framebuffer available (<code>Xvfb failed to start</code>)</li>
+      <li>Even if the browser opens, the CLI calls <code>input()</code> and immediately throws <code>EOFError</code> when stdin is not an interactive TTY</li>
+    </ul>
+  </div>
+
+  <!-- Steps -->
+  <section id="steps">
+    <div class="section-label">Step by step</div>
+    <h2>Complete Setup Guide</h2>
+
+    <div class="steps">
+
+      <!-- Step 1 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">1</div>
+          <h3>Install Playwright browser dependencies</h3>
+        </div>
+        <div class="step-body">
+          <p>Install Chromium and its system dependencies inside the <code>notebooklm-py</code> virtual environment.</p>
+          <pre><code class="language-bash">~/.local/share/pipx/venvs/notebooklm-py/bin/python -m playwright install chromium
+~/.local/share/pipx/venvs/notebooklm-py/bin/python -m playwright install-deps</code></pre>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">2</div>
+          <h3>Install virtual display &amp; VNC packages</h3>
+        </div>
+        <div class="step-body">
+          <pre><code class="language-bash">apt-get install -y x11vnc xvfb novnc websockify</code></pre>
+          <table style="margin-top:16px">
+            <tr><th>Package</th><th>Role</th></tr>
+            <tr><td><code>xvfb</code></td><td>Creates an in-memory virtual framebuffer (the "fake monitor")</td></tr>
+            <tr><td><code>x11vnc</code></td><td>Reads that framebuffer and serves it as a VNC stream</td></tr>
+            <tr><td><code>websockify</code></td><td>Bridges the VNC TCP stream to a WebSocket for browsers</td></tr>
+            <tr><td><code>novnc</code></td><td>Browser-based VNC client (HTML/JS) served by websockify</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">3</div>
+          <h3>Start the virtual display stack</h3>
+        </div>
+        <div class="step-body">
+          <p>Run each command in the background, or inside a <code>tmux</code> / <code>screen</code> session for persistence.</p>
+          <pre><code class="language-bash"># Remove stale lock files from previous runs
+rm -f /tmp/.X1-lock
+
+# 1. Virtual framebuffer on display :1
+Xvfb :1 -screen 0 1280x1024x24 &
+
+# 2. VNC server — localhost only, no password
+x11vnc -display :1 -forever -nopw -listen localhost -xkb &
+
+# 3. noVNC WebSocket bridge on port 6080
+websockify --web /usr/share/novnc/ 6080 localhost:5900 &</code></pre>
+          <div class="note">
+            <span class="note-icon">🔒</span>
+            <span><code>x11vnc</code> is bound to localhost only — external clients hit noVNC on port 6080. For extra security, use SSH tunneling: <code>ssh -L 6080:localhost:6080 user@&lt;YOUR_SERVER_IP&gt;</code> and open <code>http://localhost:6080/vnc.html</code> locally.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">4</div>
+          <h3>Create <code>auto_save_session.py</code></h3>
+        </div>
+        <div class="step-body">
+          <p>This script replaces the broken interactive ENTER prompt. It launches Chromium on the virtual display, polls every 3 seconds until Google login is detected, then saves <code>storage_state.json</code> automatically.</p>
+          <pre><code class="language-python">import os
+import sys
+import time
+
+# Point to the notebooklm-py venv site-packages
+sys.path.insert(
+    0,
+    "/root/.local/share/pipx/venvs/notebooklm-py/lib/python3.12/site-packages",
+)
+
+from playwright.sync_api import sync_playwright
+
+PROFILE_DIR    = "/root/.notebooklm/profiles/default/browser_profile"
+STORAGE_PATH   = "/root/.notebooklm/profiles/default/storage_state.json"
+NOTEBOOKLM_URL = "https://notebooklm.google.com/"
+
+os.makedirs(os.path.dirname(STORAGE_PATH), exist_ok=True)
+
+# Remove stale Chromium singleton locks
+for lock in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+    lock_path = os.path.join(PROFILE_DIR, lock)
+    if os.path.exists(lock_path):
+        os.remove(lock_path)
+
+with sync_playwright() as p:
+    context = p.chromium.launch_persistent_context(
+        PROFILE_DIR,
+        headless=False,
+        args=["--no-sandbox", "--disable-setuid-sandbox"],
+    )
+    page = context.new_page()
+    page.goto(NOTEBOOKLM_URL)
+
+    print("Waiting for you to log in via noVNC... (checking every 3s)")
+    while True:
+        url   = page.url
+        title = page.title()
+        print(f"  URL: {url}  |  Title: {title}")
+
+        # Logged in = on NotebookLM domain and NOT on sign-in page
+        if "notebooklm.google.com" in url and "Sign in" not in title:
+            print("Logged in! Saving session...")
+            context.storage_state(path=STORAGE_PATH)
+            print(f"Session saved to {STORAGE_PATH}")
+            context.close()
+            break
+
+        time.sleep(3)</code></pre>
+          <div class="note">
+            <span class="note-icon">📝</span>
+            <span>Adjust <code>python3.12</code> to match your version. Check with: <code>ls ~/.local/share/pipx/venvs/notebooklm-py/lib/</code></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">5</div>
+          <h3>Open noVNC in your browser</h3>
+        </div>
+        <div class="step-body">
+          <p>Open this URL in your local browser — replace <code>&lt;YOUR_SERVER_IP&gt;</code> with your VPS public IP:</p>
+          <pre><code class="language-bash">http://&lt;YOUR_SERVER_IP&gt;:6080/vnc.html?autoconnect=true</code></pre>
+          <p>You should see a blank virtual desktop. The Chromium window will appear once the script starts.</p>
+        </div>
+      </div>
+
+      <!-- Step 6 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">6</div>
+          <h3>Run the script and log in</h3>
+        </div>
+        <div class="step-body">
+          <p>On the server, run with the virtual display set:</p>
+          <pre><code class="language-bash">DISPLAY=:1 ~/.local/share/pipx/venvs/notebooklm-py/bin/python /tmp/auto_save_session.py</code></pre>
+          <p>Switch to the noVNC tab in your browser and complete the Google sign-in. Once you reach the NotebookLM homepage the script saves automatically:</p>
+          <pre><code class="language-bash">  URL: https://notebooklm.google.com/  |  Title: NotebookLM
+Logged in! Saving session...
+Session saved to /root/.notebooklm/profiles/default/storage_state.json</code></pre>
+        </div>
+      </div>
+
+      <!-- Step 7 -->
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num">7</div>
+          <h3>Verify authentication</h3>
+        </div>
+        <div class="step-body">
+          <pre><code class="language-bash">notebooklm list</code></pre>
+          <p>You should see a table of your notebooks. If you see <code>Not logged in</code>, re-run the script and wait until the NotebookLM homepage fully loads before the script saves.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Architecture -->
+  <section>
+    <div class="section-label">How it works</div>
+    <h2>Architecture Overview</h2>
+    <div class="arch">
+      <pre>
+Local Browser
+     │  HTTP (port 6080)
+     ▼
+ websockify / noVNC      ← translates WebSocket ↔ VNC TCP
+     │  VNC (port 5900, localhost only)
+     ▼
+   x11vnc               ← reads the virtual framebuffer
+     │
+     ▼
+   Xvfb :1              ← in-memory display (no physical monitor needed)
+     │  DISPLAY=:1
+     ▼
+  Chromium (Playwright) ← auto_save_session.py launches this
+     │  navigates to
+     ▼
+ NotebookLM / Google Login
+     │  on success
+     ▼
+ storage_state.json     ← saved automatically, no ENTER required
+      </pre>
+    </div>
+  </section>
+
+  <!-- Bonus -->
+  <section>
+    <div class="section-label">Bonus</div>
+    <h2>Install the Claude Code Skill</h2>
+    <p style="color:var(--muted);font-size:15px;margin-bottom:20px;">If you're running an AI agent on Claude Code (e.g., Hermes), install the native NotebookLM skill so your agent knows how to use the CLI automatically.</p>
+    <pre><code class="language-bash">notebooklm skill install</code></pre>
+    <p style="color:var(--muted);font-size:14px;margin-top:14px;">This drops a <code>SKILL.md</code> into your Claude Code user skills directory. On the next run, your agent can list notebooks, add sources, generate podcasts, reports, and more — no manual prompting needed.</p>
+  </section>
+
+  <!-- Troubleshooting -->
+  <section>
+    <div class="section-label">Troubleshooting</div>
+    <h2>Common Issues</h2>
+    <table>
+      <tr><th>Symptom</th><th>Fix</th></tr>
+      <tr><td><code>Xvfb failed to start</code></td><td>Remove stale lock: <code>rm -f /tmp/.X1-lock</code></td></tr>
+      <tr><td>noVNC asks for a VNC password</td><td>Restart x11vnc with <code>-nopw</code>: <code>pkill -9 x11vnc &amp;&amp; x11vnc -display :1 -forever -nopw -listen localhost -xkb &amp;</code></td></tr>
+      <tr><td>Black screen in noVNC</td><td>Chromium was closed — re-run the Python script</td></tr>
+      <tr><td><code>EOFError: EOF when reading a line</code></td><td>Do not use <code>notebooklm login</code> directly in non-interactive shells — use <code>auto_save_session.py</code> instead</td></tr>
+      <tr><td>Script exits but still shows <code>Sign in</code> title</td><td>Script saved before login completed — wait for the NotebookLM homepage to fully render</td></tr>
+      <tr><td>Session expires later</td><td>Re-run Steps 5–6. Sessions typically last weeks unless Google invalidates them.</td></tr>
+    </table>
+  </section>
+
+</div>
+
+<footer>
+  <div class="inner">
+    <span>MIT License · <a href="https://github.com/ilay102/notebooklm-connect-hermes-server">github.com/ilay102/notebooklm-connect-hermes-server</a></span>
+    <span>Built for headless AI agent setups</span>
+  </div>
+</footer>
+
+</body>
+</html>
