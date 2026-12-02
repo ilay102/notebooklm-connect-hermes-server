@@ -1,262 +1,173 @@
-# notebooklm-headless-login
+# NotebookLM Headless Login
 
-> Fix `notebooklm login` on a headless Linux VPS — solve the Xvfb crash and EOFError using a virtual display, noVNC, and a Playwright script that auto-detects login and saves the session.
+> A virtual-display workflow for signing in to notebooklm-py on a headless Linux host using Xvfb, noVNC, and Playwright.
 
----
+This guide documents one browser-based login path for a server without a physical display. Current notebooklm-py releases also document [workstation login and headless-server cookie transfer](https://github.com/teng-lin/notebooklm-py/blob/main/docs/installation.md#d-headless-server-or-ci).
 
-## The Problem
+## When this workflow is useful
 
-When you run `notebooklm login` on a headless VPS, you hit two walls simultaneously:
-
-1. **No display** — Playwright/Chromium crashes with `Xvfb failed to start` because there is no framebuffer.
-2. **EOFError on stdin** — Even if the browser launches, the CLI waits for an interactive `ENTER` keypress (`input("[Press ENTER when logged in] ")`), which immediately throws `EOFError: EOF when reading a line` when stdin is not a real TTY (e.g., inside a background job, a Claude Code `!` command, or any non-interactive shell).
-
-This guide solves both problems by:
-- Creating a **virtual display** with Xvfb and exposing it via noVNC so you can see and interact with the browser from any local web browser.
-- Replacing the interactive ENTER prompt with a **Playwright script** that automatically detects a successful Google login and saves the session — no keypress needed.
-
----
+In some headless or non-interactive setups, a browser-based login can fail to start a display or wait for an ENTER keypress that the shell cannot provide. The workflow below supplies a virtual display, lets you complete Google sign-in through a private SSH tunnel, and saves the browser state after an authentication check.
 
 ## Prerequisites
 
-- A Linux VPS (Ubuntu 22.04+ recommended) with root or sudo access
-- `pipx` installed (`apt install pipx` or `pip install pipx`)
-- `notebooklm-py` installed (`pipx install notebooklm-py`)
-- Port `6080` open in your server's firewall (for noVNC)
-- A Google account for NotebookLM
+- A Linux VPS with a non-root user, SSH access, and sudo access for package installation.
+- pipx and the browser extra (`pipx install "notebooklm-py[browser]"`).
+- A Google account with access to NotebookLM.
+- Port 6080 kept **closed to the public internet**. noVNC and its VNC backend will listen on localhost only.
 
----
-
-## Step 1 — Install Playwright Browser Dependencies
+## 1. Install browser and display dependencies
 
 ```bash
 ~/.local/share/pipx/venvs/notebooklm-py/bin/python -m playwright install chromium
-~/.local/share/pipx/venvs/notebooklm-py/bin/python -m playwright install-deps
+~/.local/share/pipx/venvs/notebooklm-py/bin/python -m playwright install-deps chromium
+sudo apt-get install -y x11vnc xvfb novnc websockify
 ```
 
----
+The first command installs Chromium for the pipx environment. The second may request sudo privileges for Linux system libraries.
 
-## Step 2 — Install Virtual Display & VNC Packages
+## 2. Start a localhost-only virtual display
 
-```bash
-apt-get install -y x11vnc xvfb novnc websockify
-```
-
-| Package | Role |
-|---|---|
-| `xvfb` | Creates an in-memory virtual framebuffer (the "fake monitor") |
-| `x11vnc` | Reads that framebuffer and serves it as a VNC stream |
-| `websockify` | Bridges the VNC TCP stream to a WebSocket so browsers can connect |
-| `novnc` | The browser-based VNC client (HTML/JS served by websockify) |
-
----
-
-## Step 3 — Start the Virtual Display Stack
-
-Run each of these in the background (or in a `tmux`/`screen` session for persistence):
+Run these commands on the VPS:
 
 ```bash
-# Remove any stale lock files from previous runs
-rm -f /tmp/.X1-lock
-
-# 1. Start the virtual framebuffer on display :1
 Xvfb :1 -screen 0 1280x1024x24 &
-
-# 2. Start the VNC server (no password — localhost only)
-x11vnc -display :1 -forever -nopw -listen localhost -xkb &
-
-# 3. Start the noVNC WebSocket bridge on port 6080
-websockify --web /usr/share/novnc/ 6080 localhost:5900 &
+x11vnc -display :1 -forever -nopw -listen 127.0.0.1 -xkb &
+websockify --web /usr/share/novnc/ 127.0.0.1:6080 127.0.0.1:5900 &
 ```
 
-> **Security note:** `x11vnc` is bound to `localhost` only, so external clients cannot reach it directly. noVNC on port 6080 is the only externally exposed service. Consider adding firewall rules or SSH port-forwarding (`ssh -L 6080:localhost:6080 user@<YOUR_SERVER_IP>`) to restrict access further.
+The VNC server has no password, so **do not expose either port**. Both listeners are bound to localhost, and access is provided through SSH.
 
-Verify all three are running:
+From your own computer, open an SSH tunnel and keep it running while you sign in:
 
 ```bash
-ps aux | grep -E "Xvfb|x11vnc|websockify" | grep -v grep
+ssh -L 6080:127.0.0.1:6080 user@<YOUR_SERVER_IP>
 ```
 
----
+Then open this URL in your local browser:
 
-## Step 4 — Write the Auto-Save Session Script
+```text
+http://127.0.0.1:6080/vnc.html?autoconnect=true
+```
 
-This script replaces the broken interactive ENTER prompt. It:
-1. Launches Chromium on the virtual display using the `notebooklm-py` browser profile
-2. Navigates to NotebookLM
-3. Polls every 3 seconds until Google login is detected
-4. Saves `storage_state.json` automatically — no keypress required
+You should see the virtual desktop. The Chromium window appears when the script below starts.
 
-Save this as `/tmp/auto_save_session.py`:
+## 3. Save and verify the browser session
+
+Save the following as `/tmp/auto_save_session.py` on the VPS:
 
 ```python
+import json
 import os
-import sys
+import shutil
+import subprocess
 import time
-
-# Point to the notebooklm-py virtual environment's site-packages
-sys.path.insert(
-    0,
-    "/root/.local/share/pipx/venvs/notebooklm-py/lib/python3.12/site-packages",
-)
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-PROFILE_DIR    = "/root/.notebooklm/profiles/default/browser_profile"
-STORAGE_PATH   = "/root/.notebooklm/profiles/default/storage_state.json"
-NOTEBOOKLM_URL = "https://notebooklm.google.com/"
+base = Path.home() / ".notebooklm" / "profiles" / "default"
+profile_dir = base / "browser_profile"
+storage_path = base / "storage_state.json"
+notebooklm_cli = shutil.which("notebooklm")
 
-os.makedirs(os.path.dirname(STORAGE_PATH), exist_ok=True)
+if notebooklm_cli is None:
+    raise SystemExit("notebooklm is not on PATH; check the pipx installation.")
 
-# Remove stale Chromium singleton locks so launch doesn't block
-for lock in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
-    lock_path = os.path.join(PROFILE_DIR, lock)
-    if os.path.exists(lock_path):
-        os.remove(lock_path)
+base.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-with sync_playwright() as p:
-    context = p.chromium.launch_persistent_context(
-        PROFILE_DIR,
+with sync_playwright() as playwright:
+    context = playwright.chromium.launch_persistent_context(
+        str(profile_dir),
         headless=False,
-        args=["--no-sandbox", "--disable-setuid-sandbox"],
     )
     page = context.new_page()
-    page.goto(NOTEBOOKLM_URL)
+    page.goto("https://notebooklm.google.com/")
 
-    print("Waiting for you to log in via noVNC... (checking every 3s)")
+    print("Complete Google sign-in in the tunneled noVNC browser.")
     while True:
-        url   = page.url
-        title = page.title()
-        print(f"  URL: {url}  |  Title: {title}")
+        # The page URL and title are only a candidate signal, not proof of login.
+        if page.url.startswith("https://notebooklm.google.com/") and "Sign in" not in page.title():
+            context.storage_state(path=str(storage_path))
+            os.chmod(storage_path, 0o600)
 
-        # Detect successful login: on NotebookLM domain and NOT on the sign-in page
-        if "notebooklm.google.com" in url and "Sign in" not in title:
-            print("Logged in! Saving session...")
-            context.storage_state(path=STORAGE_PATH)
-            print(f"Session saved to {STORAGE_PATH}")
-            context.close()
-            break
+            probe = subprocess.run(
+                [notebooklm_cli, "auth", "check", "--test", "--json"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            try:
+                result = json.loads(probe.stdout)
+            except json.JSONDecodeError:
+                result = {}
+
+            checks = result.get("checks", {})
+            if probe.returncode == 0 and result.get("status") == "ok" and checks.get("token_fetch") is True:
+                print(f"Authenticated session saved to {storage_path}")
+                break
 
         time.sleep(3)
+
+    context.close()
 ```
 
-> **Python version note:** Adjust the `python3.12` path segment to match your installed version. Check with:
-> ```bash
-> ls ~/.local/share/pipx/venvs/notebooklm-py/lib/
-> ```
-
----
-
-## Step 5 — Open noVNC in Your Browser
-
-Open the following URL in your local browser, replacing `<YOUR_SERVER_IP>` with your VPS's public IP:
-
-```
-http://<YOUR_SERVER_IP>:6080/vnc.html?autoconnect=true
-```
-
-You should see a blank virtual desktop. The Chromium window will appear there once the script starts.
-
----
-
-## Step 6 — Run the Script and Log In
-
-On the server, run the script with the virtual display set:
+Run it with the virtual display set:
 
 ```bash
 DISPLAY=:1 ~/.local/share/pipx/venvs/notebooklm-py/bin/python /tmp/auto_save_session.py
 ```
 
-You will see output like:
+Complete the Google sign-in in the noVNC browser. The script checks authentication through the CLI before reporting success.
 
-```
-Waiting for you to log in via noVNC... (checking every 3s)
-  URL: https://accounts.google.com/...  |  Title: Sign in - Google Accounts
-  URL: https://accounts.google.com/...  |  Title: Sign in - Google Accounts
-```
+**Treat `storage_state.json` as a credential.** It may contain cookies that can be used to access your account. Keep it owner-readable only; never commit, share, or log it.
 
-Switch to your browser's noVNC tab and complete the Google sign-in in the Chromium window. Once you reach the NotebookLM homepage, the script detects it automatically:
-
-```
-  URL: https://notebooklm.google.com/  |  Title: NotebookLM
-Logged in! Saving session...
-Session saved to /root/.notebooklm/profiles/default/storage_state.json
-```
-
----
-
-## Step 7 — Verify Authentication
+## 4. Verify access
 
 ```bash
+notebooklm auth check --test --json
 notebooklm list
 ```
 
-Expected output — a table of your notebooks:
+The authentication check should report `"status": "ok"` and `"token_fetch": true`. The list command should return your accessible notebooks.
 
-```
-                              Notebooks
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━┓
-┃ ID                         ┃ Title                      ┃ Owner ┃ Created    ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━┩
-│ ...                        │ My Notebook                │ me    │ 2026-...   │
-...
-```
-
-If you see `Not logged in`, the session file wasn't written — re-run the script and wait until the full NotebookLM homepage loads.
-
----
-
-## Bonus — Install the NotebookLM Skill for Claude Code
-
-If you're connecting NotebookLM to an AI agent running on Claude Code (e.g., Hermes), install the native skill:
+## Optional: install the NotebookLM skill
 
 ```bash
 notebooklm skill install
 ```
 
-This drops a `SKILL.md` into your Claude Code user skills directory. Claude Code picks it up automatically on the next run, giving your agent full knowledge of how to use the `notebooklm` CLI (listing notebooks, adding sources, generating podcasts/reports, etc.).
-
----
+This command installs NotebookLM CLI guidance for compatible agent environments, including Claude Code.
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `Xvfb failed to start` | Remove stale lock: `rm -f /tmp/.X1-lock` |
-| noVNC asks for a VNC password | Restart x11vnc with `-nopw`: `pkill -9 x11vnc && x11vnc -display :1 -forever -nopw -listen localhost -xkb &` |
-| Black screen in noVNC | Chromium closed — re-run the Python script |
-| `EOFError: EOF when reading a line` | Do **not** use `notebooklm login` in non-interactive shells; use `auto_save_session.py` instead |
-| `Page title: Sign in` after script exits | Script saved before login completed — wait for the NotebookLM homepage to fully render |
-| Session expires later | Re-run Steps 5–6. Sessions typically last weeks unless Google invalidates them. |
+| Symptom | Check |
+| --- | --- |
+| Xvfb cannot start on display :1 | Check whether an Xvfb process already owns :1. Remove a lock file only after confirming no process is using it, or choose another display number. |
+| noVNC does not connect | Keep the SSH tunnel open and confirm both local listeners are running. Do not open port 6080 publicly. |
+| Authentication check does not pass | Wait for the authenticated NotebookLM interface to load fully, then retry the check. A URL or page title alone does not establish login. |
+| Session expires later | Repeat the sign-in flow and verify it again. |
 
----
+## How it works
 
-## How It Works
-
+```text
+Local browser
+    │  SSH tunnel to localhost:6080
+    ▼
+noVNC / websockify
+    │  localhost VNC connection
+    ▼
+x11vnc → Xvfb :1 → Chromium / Playwright
+                         │
+                         ▼
+                  Google sign-in
+                         │
+                         ▼
+           storage_state.json (0600)
+                         │
+                         ▼
+             notebooklm auth check --test
 ```
-Local Browser
-     │  HTTP (port 6080)
-     ▼
- websockify / noVNC      ← translates WebSocket ↔ VNC TCP
-     │  VNC (port 5900, localhost only)
-     ▼
-   x11vnc               ← reads the virtual framebuffer
-     │
-     ▼
-   Xvfb :1              ← in-memory display (no physical monitor needed)
-     │  DISPLAY=:1
-     ▼
-  Chromium (Playwright) ← auto_save_session.py launches this
-     │  navigates to
-     ▼
- NotebookLM / Google Login
-     │  on success
-     ▼
- storage_state.json     ← saved automatically, no ENTER required
-```
-
----
 
 ## License
 
-MIT
+Licensed under the MIT License. See [LICENSE](LICENSE).
